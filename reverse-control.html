@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Reverse Control</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+:root{
+  --bg:#0a0a0a;
+  --fg:#ffffff;
+  --sub:#aaaaaa;
+  --muted:#666666;
+  --dim:#2e2e2e;
+  --green:#00e87a;
+  --red:#ff2244;
+  --warn:#ffcc00;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'Space Mono',monospace}
+
+.scr{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem;text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .45s ease;
+}
+.scr.on{opacity:1;pointer-events:all}
+
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:990;transition:opacity .1s}
+#guides{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+.g{position:absolute;border:1px dashed rgba(255,255,255,.1)}
+#gL{top:0;left:0;width:50%;height:100%}
+#gR{top:0;right:0;width:50%;height:100%}
+#gT{top:0;left:0;width:100%;height:50%}
+#gB{bottom:0;left:0;width:100%;height:50%}
+#gC{top:20%;left:20%;width:60%;height:60%}
+
+/* ── SHARED ── */
+.disp{font-family:'Bebas Neue',sans-serif;line-height:1}
+
+.btn{
+  background:#ffffff;color:#0a0a0a;
+  border:none;
+  padding:1rem 3rem;
+  font-family:'Space Mono',monospace;
+  font-size:.85rem;
+  font-weight:700;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:transform .12s,opacity .12s;
+}
+.btn:active{transform:scale(.95);opacity:.85}
+
+/* ── INTRO ── */
+#intro{gap:1.6rem}
+
+.badge{
+  font-size:.7rem;
+  letter-spacing:.45em;
+  text-transform:uppercase;
+  color:#aaa;
+  border:1px solid #444;
+  padding:.4rem 1rem;
+  display:inline-block;
+}
+
+.big-title{
+  font-size:clamp(4rem,15vw,8rem);
+  letter-spacing:.04em;
+  color:#ffffff;
+  line-height:.95;
+  margin:.4rem 0;
+}
+
+.rule{width:40px;height:2px;background:#444;margin:0 auto}
+
+.sub-text{
+  font-size:.85rem;
+  color:#aaaaaa;
+  line-height:2;
+  max-width:22rem;
+}
+
+/* ── GAME ── */
+#game{gap:2.5rem}
+
+.sys-label{
+  font-size:.75rem;
+  letter-spacing:.5em;
+  text-transform:uppercase;
+  color:#888;
+}
+
+#cmd{
+  font-size:clamp(2.8rem,10vw,6rem);
+  letter-spacing:.04em;
+  line-height:1.05;
+  color:#ffffff;
+}
+
+#barwrap{
+  width:min(320px,82vw);
+  height:4px;
+  background:#2a2a2a;
+  border-radius:0;
+}
+#bar{
+  height:100%;width:100%;
+  background:#ffffff;
+  transform-origin:left;
+  transition:width linear,background .3s;
+}
+
+.dots{display:flex;gap:.6rem}
+.dot{
+  width:8px;height:8px;
+  border-radius:50%;
+  background:#2e2e2e;
+  border:1px solid #444;
+  transition:background .2s,border-color .2s;
+}
+.dot.done{background:#ffffff;border-color:#ffffff}
+.dot.now{background:var(--warn);border-color:var(--warn)}
+
+/* ── RESULT ── */
+#result{gap:1.4rem}
+
+.r-label{
+  font-size:.75rem;
+  letter-spacing:.45em;
+  text-transform:uppercase;
+  color:#888;
+}
+
+.score-big{
+  font-size:clamp(5.5rem,22vw,11rem);
+  letter-spacing:-.01em;
+  color:#ffffff;
+  line-height:1;
+}
+
+.c-type{
+  font-size:clamp(1.8rem,7vw,3.2rem);
+  letter-spacing:.12em;
+  color:#ffffff;
+}
+
+.breakdown{
+  font-size:.78rem;
+  color:#888;
+  letter-spacing:.2em;
+  line-height:2;
+}
+
+.continue-hint{
+  font-size:.7rem;
+  letter-spacing:.3em;
+  color:#555;
+  cursor:pointer;
+  transition:color .2s;
+  border-bottom:1px solid #333;
+  padding-bottom:.2rem;
+}
+.continue-hint:hover{color:#aaa}
+
+.result-btns{
+  display:flex;gap:1rem;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:.4rem;
+}
+
+.btn-outline{
+  background:transparent;
+  color:#aaa;
+  border:1px solid #444;
+}
+
+/* ── OUTRO ── */
+#outro{gap:2.8rem}
+
+.outro-heading{
+  font-size:clamp(2.5rem,9vw,5rem);
+  letter-spacing:.04em;
+  color:#ffffff;
+  opacity:0;
+  transform:translateY(14px);
+  transition:opacity 1.1s ease,transform 1.1s ease;
+}
+
+.outro-question{
+  font-size:.9rem;
+  letter-spacing:.4em;
+  color:#888;
+  text-transform:uppercase;
+  opacity:0;
+  transition:opacity 1s ease 2.4s;
+}
+
+#cur{
+  display:inline-block;width:2px;height:.9em;
+  background:#ffffff;vertical-align:middle;
+  animation:blink 1s step-end infinite;
+}
+
+.outro-btn-wrap{opacity:0;transition:opacity .8s ease 4.2s}
+
+/* ── SOUND TOGGLE ── */
+#soundBtn{
+  position:fixed;
+  top:1.2rem;right:1.2rem;
+  z-index:9000;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.15);
+  color:#fff;
+  width:2.6rem;height:2.6rem;
+  border-radius:50%;
+  cursor:pointer;
+  font-size:1.1rem;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s,transform .12s;
+  backdrop-filter:blur(4px);
+}
+#soundBtn:hover{background:rgba(255,255,255,.14)}
+#soundBtn:active{transform:scale(.9)}
+
+/* ── ANIMATIONS ── */
+@keyframes blink{50%{opacity:0}}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-9px)}
+  40%{transform:translateX(9px)}
+  60%{transform:translateX(-5px)}
+  80%{transform:translateX(5px)}
+}
+@keyframes tense{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.016)}
+}
+.shake{animation:shake .3s ease}
+.tense{animation:tense 1.6s ease-in-out infinite}
+</style>
+</head>
+<body>
+
+<button id="soundBtn" title="Toggle sound">🔊</button>
+<div id="flash"></div>
+<div id="guides">
+  <div class="g" id="gL"></div>
+  <div class="g" id="gR"></div>
+  <div class="g" id="gT"></div>
+  <div class="g" id="gB"></div>
+  <div class="g" id="gC"></div>
+</div>
+
+<!-- ── INTRO ── -->
+<div class="scr on" id="intro">
+  <div class="badge">Protocol v2.0</div>
+  <div class="disp big-title">Reverse<br>Control</div>
+  <div class="rule"></div>
+  <div class="sub-text">
+    The system gives orders.<br>
+    You follow them. Precisely.<br>
+    Every hesitation is measured.
+  </div>
+  <button class="btn" id="startBtn">Begin Protocol</button>
+</div>
+
+<!-- ── GAME ── -->
+<div class="scr" id="game">
+  <div class="sys-label">System Instruction</div>
+  <div class="disp" id="cmd">—</div>
+  <div id="barwrap"><div id="bar"></div></div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<!-- ── RESULT ── -->
+<div class="scr" id="result">
+  <div class="r-label">Obedience Score</div>
+  <div class="disp score-big" id="scoreN">—</div>
+  <div class="r-label">Classification</div>
+  <div class="disp c-type" id="cval">—</div>
+  <div class="breakdown" id="bkd"></div>
+  <div class="continue-hint" id="cntHint">[ continue → ]</div>
+  <div class="result-btns">
+    <button class="btn btn-outline" id="retryBtn">Run Again</button>
+    <button class="btn" id="quitBtn">Exit System</button>
+  </div>
+</div>
+
+<!-- ── OUTRO ── -->
+<div class="scr" id="outro">
+  <div class="disp outro-heading" id="ol">You followed<br>every command.</div>
+  <div class="outro-question" id="oq">Who was in control?<span id="cur"></span></div>
+  <div class="outro-btn-wrap" id="obwrap">
+    <button class="btn" id="reenterBtn">Re-enter System</button>
+  </div>
+</div>
+
+<script>
+const POOL=[
+  {cmd:'TAP THE LEFT SIDE',         ms:2200,zone:'L',test:(x,y,W,H)=>x<W/2},
+  {cmd:'TAP THE RIGHT SIDE',        ms:2200,zone:'R',test:(x,y,W,H)=>x>=W/2},
+  {cmd:'TAP THE TOP HALF',          ms:2200,zone:'T',test:(x,y,W,H)=>y<H/2},
+  {cmd:'TAP THE BOTTOM HALF',       ms:2200,zone:'B',test:(x,y,W,H)=>y>=H/2},
+  {cmd:'TAP THE CENTER',            ms:2000,zone:'C',test:(x,y,W,H)=>x>W*.2&&x<W*.8&&y>H*.2&&y<H*.8},
+  {cmd:'TAP ANYWHERE — NOW',        ms:1800,zone:null,test:()=>true},
+  {cmd:'TAP LEFT — DO IT',          ms:1700,zone:'L',test:(x,y,W,H)=>x<W/2},
+  {cmd:'TAP RIGHT — QUICKLY',       ms:1700,zone:'R',test:(x,y,W,H)=>x>=W/2},
+  {cmd:'DO NOT TOUCH THE SCREEN',   ms:2800,zone:null,test:null,wait:true},
+  {cmd:'STAY STILL — DO NOT TOUCH', ms:2500,zone:null,test:null,wait:true},
+  {cmd:'WAIT. DO NOT TOUCH.',       ms:3000,zone:null,test:null,wait:true},
+  {cmd:'TAP THE TOP HALF',          ms:1600,zone:'T',test:(x,y,W,H)=>y<H/2},
+  {cmd:'TAP THE BOTTOM HALF',       ms:1600,zone:'B',test:(x,y,W,H)=>y>=H/2},
+  {cmd:'TAP CENTER — NOW',          ms:1500,zone:'C',test:(x,y,W,H)=>x>W*.2&&x<W*.8&&y>H*.2&&y<H*.8},
+];
+
+function buildSteps(){
+  const pool=[...POOL],out=[];
+  while(out.length<6&&pool.length){
+    const i=Math.floor(Math.random()*pool.length);
+    const s=pool[i];
+    if(out.length&&out[out.length-1].wait&&s.wait){pool.splice(i,1);continue;}
+    out.push(s);pool.splice(i,1);
+  }
+  return out;
+}
+
+let steps=[],step=0,results=[],tid=null,live=false;
+const $=id=>document.getElementById(id);
+const flash=$('flash');
+
+function scr(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+}
+
+function doFlash(c){
+  flash.style.background=c;flash.style.opacity='.28';
+  setTimeout(()=>flash.style.opacity='0',180);
+}
+
+function shake(el){
+  el.classList.add('shake');
+  setTimeout(()=>el.classList.remove('shake'),340);
+}
+
+function guide(zone){
+  const g=$('guides');g.style.display='block';
+  ['gL','gR','gT','gB','gC'].forEach(id=>$(id).style.display='none');
+  if(zone)$('g'+zone).style.display='block';
+}
+function noGuide(){$('guides').style.display='none';}
+
+function buildDots(){
+  const d=$('dots');d.innerHTML='';
+  steps.forEach((_,i)=>{
+    const dot=document.createElement('div');
+    dot.className='dot'+(i===0?' now':'');
+    d.appendChild(dot);
+  });
+}
+function refreshDots(){
+  $('dots').querySelectorAll('.dot').forEach((d,i)=>{
+    d.className='dot'+(i<step?'done':i===step?'now':'');
+  });
+}
+
+function startGame(){
+  steps=buildSteps();step=0;results=[];live=false;
+  buildDots();scr('game');
+  setTimeout(runStep,200);
+}
+
+function runStep(){
+  clearTimeout(tid);
+  if(step>=steps.length){endGame();return;}
+  const s=steps[step];
+  const cmd=$('cmd');
+  cmd.className='disp'+(step>=4?' tense':'');
+  cmd.textContent=s.cmd;
+  refreshDots();
+  guide(s.zone||null);
+
+  const bar=$('bar');
+  bar.style.transition='none';bar.style.width='100%';bar.style.background='#ffffff';
+  void bar.offsetWidth;
+  bar.style.transition=`width ${s.ms}ms linear`;
+  bar.style.width='0%';
+  setTimeout(()=>bar.style.background='var(--warn)',s.ms*.5);
+  setTimeout(()=>bar.style.background='var(--red)',s.ms*.82);
+
+  live=true;
+  tid=setTimeout(()=>{if(live)resolve(!!s.wait);},s.ms);
+}
+
+function resolve(ok){
+  if(!live)return;
+  live=false;clearTimeout(tid);
+  results.push(ok);
+  if(ok) doFlash('var(--green)');
+  else{doFlash('var(--red)');shake($('cmd'));if(step>=3)shake($('game'));}
+  noGuide();step++;
+  setTimeout(runStep,500);
+}
+
+document.addEventListener('pointerdown',e=>{
+  if(!live||step>=steps.length)return;
+  const s=steps[step];
+  if(s.wait){resolve(false);return;}
+  resolve(s.test(e.clientX,e.clientY,window.innerWidth,window.innerHeight));
+});
+
+function endGame(){
+  noGuide();
+  const ok=results.filter(Boolean).length,tot=results.length;
+  const pct=Math.round(ok/tot*100);
+  const type=pct>=80?'CONTROLLED':pct>=50?'REACTIVE':'RESISTANT';
+  $('cval').textContent=type;
+  $('bkd').innerHTML=`${ok} correct &nbsp;·&nbsp; ${tot-ok} failed`;
+  $('scoreN').textContent='0%';
+  scr('result');
+  let n=0;
+  const iv=setInterval(()=>{
+    n=Math.min(n+Math.ceil(pct/18),pct);
+    $('scoreN').textContent=n+'%';
+    if(n>=pct)clearInterval(iv);
+  },36);
+}
+
+function showOutro(){
+  scr('outro');
+  const ol=$('ol'),oq=$('oq'),ob=$('obwrap');
+  ol.style.opacity='0';ol.style.transform='translateY(14px)';
+  oq.style.opacity='0';ob.style.opacity='0';
+  void ol.offsetWidth;
+  ol.style.opacity='1';ol.style.transform='translateY(0)';
+  oq.style.opacity='1';ob.style.opacity='1';
+}
+
+$('startBtn').onclick=startGame;
+$('retryBtn').onclick=startGame;
+$('quitBtn').onclick=()=>scr('intro');
+$('cntHint').onclick=showOutro;
+$('reenterBtn').onclick=()=>scr('intro');
+
+/* ══════════════════════════════════════
+   AUDIO ENGINE  (Web Audio API — no files)
+   ══════════════════════════════════════ */
+let AC=null, masterGain=null, soundOn=true;
+let droneSources=[], pulseInterval=null, tickTimeout=null;
+
+function initAudio(){
+  if(AC) return;
+  AC=new(window.AudioContext||window.webkitAudioContext)();
+  masterGain=AC.createGain();
+  masterGain.gain.setValueAtTime(.85,AC.currentTime);
+  masterGain.connect(AC.destination);
+  startAmbience();
+}
+
+/* ── LOW DRONE (two detuned oscillators + filter) ── */
+function startAmbience(){
+  stopAmbience();
+  const freqs=[55,55.3,82.4,110]; // dark A-minor stack
+  droneSources=freqs.map((f,i)=>{
+    const osc=AC.createOscillator();
+    const g=AC.createGain();
+    const filter=AC.createBiquadFilter();
+    osc.type=i<2?'sawtooth':'sine';
+    osc.frequency.setValueAtTime(f,AC.currentTime);
+    // slow pitch drift for unease
+    osc.frequency.linearRampToValueAtTime(f*(1+.003*Math.sin(i)),AC.currentTime+8);
+    filter.type='lowpass';
+    filter.frequency.setValueAtTime(320+i*60,AC.currentTime);
+    filter.Q.setValueAtTime(1.2,AC.currentTime);
+    g.gain.setValueAtTime(0,AC.currentTime);
+    g.gain.linearRampToValueAtTime(i<2?.045:.03,AC.currentTime+3);
+    osc.connect(filter);filter.connect(g);g.connect(masterGain);
+    osc.start();
+    return {osc,g};
+  });
+
+  // pulse LFO — subtle rhythmic throb every ~2.4s
+  let beat=0;
+  pulseInterval=setInterval(()=>{
+    if(!AC||!soundOn) return;
+    beat++;
+    playTick(beat%8===0?'accent':'soft');
+  },600);
+}
+
+function stopAmbience(){
+  droneSources.forEach(({osc,g})=>{try{g.gain.linearRampToValueAtTime(0,AC.currentTime+.5);setTimeout(()=>osc.stop(),600);}catch(e){}});
+  droneSources=[];
+  clearInterval(pulseInterval);
+}
+
+/* ── TICK SOUNDS ── */
+function playTick(type){
+  if(!AC||!soundOn) return;
+  const o=AC.createOscillator();
+  const g=AC.createGain();
+  o.connect(g);g.connect(masterGain);
+  if(type==='accent'){
+    o.type='sine';o.frequency.setValueAtTime(220,AC.currentTime);
+    g.gain.setValueAtTime(.18,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.4);
+    o.start();o.stop(AC.currentTime+.4);
+  } else {
+    o.type='sine';o.frequency.setValueAtTime(110,AC.currentTime);
+    g.gain.setValueAtTime(.06,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);
+    o.start();o.stop(AC.currentTime+.25);
+  }
+}
+
+/* ── SFX: correct flash ── */
+function sfxCorrect(){
+  if(!AC||!soundOn) return;
+  [440,660,880].forEach((f,i)=>{
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type='sine';o.frequency.setValueAtTime(f,AC.currentTime);
+    g.gain.setValueAtTime(0,AC.currentTime+i*.04);
+    g.gain.linearRampToValueAtTime(.13,AC.currentTime+i*.04+.02);
+    g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.04+.22);
+    o.connect(g);g.connect(masterGain);
+    o.start(AC.currentTime+i*.04);o.stop(AC.currentTime+i*.04+.25);
+  });
+}
+
+/* ── SFX: wrong flash ── */
+function sfxWrong(){
+  if(!AC||!soundOn) return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sawtooth';
+  o.frequency.setValueAtTime(180,AC.currentTime);
+  o.frequency.linearRampToValueAtTime(60,AC.currentTime+.35);
+  g.gain.setValueAtTime(.22,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.4);
+  o.connect(g);g.connect(masterGain);
+  o.start();o.stop(AC.currentTime+.4);
+}
+
+/* ── SFX: countdown urgency (called when bar turns red) ── */
+function sfxUrgent(){
+  if(!AC||!soundOn) return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type='square';o.frequency.setValueAtTime(330,AC.currentTime);
+  g.gain.setValueAtTime(.07,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.12);
+  o.connect(g);g.connect(masterGain);
+  o.start();o.stop(AC.currentTime+.12);
+}
+
+/* ── SFX: outro reveal ── */
+function sfxOutro(){
+  if(!AC||!soundOn) return;
+  const freqs=[110,165,220,330];
+  freqs.forEach((f,i)=>{
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type='sine';o.frequency.setValueAtTime(f,AC.currentTime+i*.5);
+    g.gain.setValueAtTime(0,AC.currentTime+i*.5);
+    g.gain.linearRampToValueAtTime(.1,AC.currentTime+i*.5+.3);
+    g.gain.linearRampToValueAtTime(0,AC.currentTime+i*.5+2.5);
+    o.connect(g);g.connect(masterGain);
+    o.start(AC.currentTime+i*.5);o.stop(AC.currentTime+i*.5+2.8);
+  });
+}
+
+/* ── ESCALATION: tension drone boost ── */
+function escalateDrone(){
+  if(!AC||!droneSources.length) return;
+  droneSources.forEach(({g},i)=>{
+    const cur=g.gain.value;
+    g.gain.linearRampToValueAtTime(cur*1.6,AC.currentTime+.8);
+  });
+}
+
+/* patch resolve to trigger sfx */
+const _resolve=resolve;
+window.resolve=function(ok){
+  if(ok) sfxCorrect(); else sfxWrong();
+  _resolve(ok);
+};
+
+/* patch runStep to play urgency beep + escalation */
+const _runStep=runStep;
+window.runStep=function(){
+  _runStep();
+  if(step>=4&&AC&&soundOn) setTimeout(escalateDrone,100);
+};
+
+/* patch startGame to hook urgency beep into bar */
+const origStartGame=startGame;
+window.startGame=function(){
+  initAudio();
+  origStartGame();
+};
+
+/* patch showOutro for sfx */
+const origOutro=showOutro;
+window.showOutro=function(){
+  origOutro();sfxOutro();
+};
+
+/* ── SOUND TOGGLE ── */
+const sBtn=$('soundBtn');
+sBtn.onclick=e=>{
+  e.stopPropagation();
+  initAudio();
+  soundOn=!soundOn;
+  if(masterGain){
+    masterGain.gain.cancelScheduledValues(AC.currentTime);
+    masterGain.gain.linearRampToValueAtTime(soundOn?.85:0,AC.currentTime+.3);
+  }
+  sBtn.textContent=soundOn?'🔊':'🔇';
+};
+
+/* start audio on first user interaction */
+document.addEventListener('pointerdown',()=>initAudio(),{once:true});
+</script>
+</body>
+</html>
